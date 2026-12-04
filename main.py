@@ -381,58 +381,31 @@ def draw_rules_tab():
               rules_tab.x + 26, rules_tab.bottom - 47, rules_font)
 
 
-def draw_game():
-    screen.fill(GAME_BACKGROUND)
-    bg_image = pygame.image.load("image.png").convert()
-    bg_image = pygame.transform.scale(bg_image, (WIDTH, 500))
-
-    running = True
-    while running:
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT:
-                running = False
-
-    screen.blit(bg_image, (0, 350))
-    # Main heading
-    draw_text(  "ENERGY TRANSITION", 40, 10, title_font)
-
-    draw_text( f"Turn {turn}", WIDTH - 100, 10, heading_font)
-
-    draw_text( "Allocate workers and resources to keep society running.", 42, 100, font )
-
-    # Resource cards
-    draw_stat(40, "Money", f"${money}")
-    draw_stat(40 + 160*1, "Total workers", workers)
-    draw_stat(40 + 160*2, "Educated workers", educated)
-    draw_stat(40 + 160*3, "Environmental score", environmental_score)
-    draw_stat(40 + 160*4, "Initial Income", "$20")
-    # Energy demand and supply cards
-    draw_energy_stat(840, "Energy demand",f"{energy_demand():,} MWh")
-    draw_energy_stat(1000, "Energy supplied", f"{energy_supplied():,} MWh")
-    # Draw energy demand and supply cards.
-
 def draw_energy_stat(x, title, value):
-
-    pygame.draw.rect(
-        screen, LIGHT_GRAY,
-        (x, 35, 150, 60),
-        border_radius=7
-    )
-
-    pygame.draw.rect(
-        screen, BLACK,
-        (x, 35, 150, 60),
-        2,
-        border_radius=7
-    )
-
+    pygame.draw.rect(screen, LIGHT_GRAY, (x, 35, 150, 60), border_radius=7)
+    pygame.draw.rect(screen, BLACK, (x, 35, 150, 60), 2, border_radius=7)
     draw_text(title, x + 8, 40, small_font)
     draw_text(value, x + 8, 60, font)
 
+
+def draw_game():
+    screen.fill(GAME_BACKGROUND)
+    screen.blit(bg_image, (0, 350))
+
+    # Heading and stat cards
+    draw_text("ENERGY TRANSITION", 40, 10, title_font)
+    draw_text(f"Turn {turn}", WIDTH - 100, 10, heading_font)
+    draw_text("Allocate workers and resources to keep society running.", 42, 100, font)
+
+    draw_stat(40, "Money", f"${money}")
+    draw_stat(40 + 160 * 1, "Total workers", workers)
+    draw_stat(40 + 160 * 2, "Educated workers", educated)
+    draw_stat(40 + 160 * 3, "Environmental score", environmental_score)
+    draw_stat(40 + 160 * 4, "Initial Income", "$20")
+    draw_energy_stat(840, "Energy demand", f"{energy_demand():,} MWh")
+    draw_energy_stat(1000, "Energy supplied", f"{energy_supplied():,} MWh")
+
     # Infrastructure panel
-
-
-    
     panel_x = 40
     panel_y = 120
     panel_width = 400
@@ -445,40 +418,24 @@ def draw_energy_stat(x, title, value):
     draw_text(f"Solar farm                    {solar_plants}", panel_x + 10, panel_y + 100, font)
     draw_text(f"Nuclear plant               {nuclear_plants}", panel_x + 10, panel_y + 140, font)
 
-   # Draw the Build buttons
+    # Build buttons
     costs = {"fossil": fossil_cost, "solar": solar_cost, "nuclear": nuclear_cost}
     for source, rect in build_buttons.items():
-        cost = costs[source]
-        btn_color = GREEN 
-        pygame.draw.rect(screen, btn_color, rect, border_radius=5)
+        pygame.draw.rect(screen, GREEN, rect, border_radius=5)
         pygame.draw.rect(screen, BLACK, rect, 1, border_radius=5)
-        label = small_font.render(f"Build (${cost})", True, BLACK)
+        label = small_font.render(f"Build (${costs[source]})", True, BLACK)
         screen.blit(label, label.get_rect(center=rect.center))
-  
-  # Unassigned workers and build status message
+
+    # Unassigned workers and build message
     unassigned = available_untrained_workers() + available_trained_workers()
     draw_text(f"Unassigned workers: {unassigned}", panel_x + 10, panel_y + 172, font)
     draw_text(build_message, panel_x + 10, panel_y + 192, small_font, DARK_GREEN)
-  
-  
-    # This part is to update the worker count in the new infrastructure layout.
-    draw_text(f"Unassigned workers: {workers - workers_in_training()}",
-              panel_x + 10, panel_y + 180, font)
-
-
-
-
-
-
-
 
     # Training panel
     panel2_x = panel_x + panel_width + 20
     draw_panel(panel2_x, panel_y, panel_width, panel_height, "TRAINING & HIRING")
-
     draw_text("Workers to train", panel2_x + 10, panel_y + 34, heading_font)
 
-    # This part is to draw the 1, 2 and 4 choices inside the new training panel.
     for count, button in training_buttons.items():
         color = GREEN if training_count == count else LIGHT_GRAY
         pygame.draw.rect(screen, color, button, border_radius=5)
@@ -486,22 +443,18 @@ def draw_energy_stat(x, title, value):
         label = heading_font.render(str(count), True, BLACK)
         screen.blit(label, label.get_rect(center=button.center))
 
-    # This part is to show the batch cost, duration and available workers.
     draw_text(f"Cost: ${training_count * training_cost} ($2 each) | Duration: 5 turns",
               panel2_x + 10, panel_y + 60, font)
     draw_text(f"Available: {available_untrained_workers()} | In training: {workers_in_training()}",
               panel2_x + 10, panel_y + 78, font)
 
-    # This part is to draw the Start Training button at its new clickable position.
     reason = training_reason()
-    pygame.draw.rect(screen, GRAY if reason else GREEN,
-                     start_training_button, border_radius=5)
+    pygame.draw.rect(screen, GRAY if reason else GREEN, start_training_button, border_radius=5)
     pygame.draw.rect(screen, BLACK, start_training_button, 1, border_radius=5)
     label = heading_font.render("START TRAINING", True, BLACK)
     screen.blit(label, label.get_rect(center=start_training_button.center))
     draw_training_message(reason or training_message)
 
-    # This part is to fit up to five training batches into two small columns.
     if not training_queue:
         draw_text("Training queue: empty", panel2_x + 10, panel_y + 160, font)
     else:
@@ -512,33 +465,22 @@ def draw_energy_stat(x, title, value):
                       panel2_x + 10 + column * 190,
                       panel_y + 156 + row * 14, small_font)
 
-    # This part is to open Rules from the empty space in the top-right corner.
+    # Rules button
     pygame.draw.rect(screen, GREEN, rules_button, border_radius=6)
     pygame.draw.rect(screen, DARK_GREEN, rules_button, 1, border_radius=6)
     label = heading_font.render("RULES", True, BLACK)
     screen.blit(label, label.get_rect(center=rules_button.center))
 
-
-# Main game area
-    #draw_panel(40, 515, 1120, 220, "ENERGY TRANSITION SIMULATION")
-
-#draw_panel( 600, 585, 560, 155,  "END-OF-TURN SUMMARY")
-
-    #draw_text("Staffing check: —", 620, 635, font)
-    #draw_text("Energy check: —", 620, 665, font)
-    #draw_text("Income and expenses: —", 620, 695, font)
-
-    # This part is to use the same rectangle for drawing and clicking End Turn.
+    # End Turn button
     pygame.draw.rect(screen, GREEN, end_turn_button, border_radius=8)
     label = heading_font.render("END TURN", True, BLACK)
     screen.blit(label, label.get_rect(center=end_turn_button.center))
     draw_text("Time moves only when you click END TURN.", 315, 768, small_font)
 
-    # This part is to draw the Rules tab last so it appears above everything else.
+    # Rules tab goes last so it sits on top
     if show_rules:
         draw_rules_tab()
     pygame.display.flip()
-
 
 # Main game loop
 running = True
@@ -550,42 +492,43 @@ while running:
         if event.type == pygame.QUIT:
             running = False
 
-        # This part is to close Rules with Esc without changing the game state.
+        # Close Rules with Esc
         elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
             show_rules = False
 
-        # This part is to handle a mouse click instead of advancing time automatically.
-        elif event.type == pygame.MOUSEBUTTONDOWN:
-            if event.button == 1:
-                # This part is to handle the Rules tab before the game buttons underneath.
-                if show_rules:
-                    if (rules_x_button.collidepoint(event.pos)
-                            or rules_close_button.collidepoint(event.pos)
-                            or not rules_tab.collidepoint(event.pos)):
-                        show_rules = False
-                elif rules_button.collidepoint(event.pos):
-                    show_rules = True
-                # This part is to end the current turn only when End Turn is clicked.
-                elif end_turn_button.collidepoint(event.pos):
-                    take_turn()
-                # This part is to start training without ending the current turn.
-                elif start_training_button.collidepoint(event.pos):
-                    start_training()
-                # This part is to change the training choice before starting a batch.
-                elif not trained_this_turn:
-                    for count, button in training_buttons.items():
-                        if button.collidepoint(event.pos):
-                            training_count = count
-                            training_message = "Choose your batch, then click START TRAINING."
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
 
-                # This part is to build energy infrastructure when a build button is clicked.
+            # While the Rules tab is open, it gets the click and nothing underneath does
+            if show_rules:
+                if (rules_x_button.collidepoint(event.pos)
+                        or rules_close_button.collidepoint(event.pos)
+                        or not rules_tab.collidepoint(event.pos)):
+                    show_rules = False
+
+            elif rules_button.collidepoint(event.pos):
+                show_rules = True
+
+            elif end_turn_button.collidepoint(event.pos):
+                take_turn()
+
+            elif start_training_button.collidepoint(event.pos):
+                start_training()
+
+            else:
+                # Build buttons
                 for source, button in build_buttons.items():
                     if button.collidepoint(event.pos):
                         build_energy(source)
                         break
 
+                # Training batch size buttons (1, 2, 4)
+                if not trained_this_turn:
+                    for count, button in training_buttons.items():
+                        if button.collidepoint(event.pos):
+                            training_count = count
+                            training_message = "Choose your batch, then click START TRAINING."
+
     draw_game()
-    # This part is to limit display refresh to 60 FPS, without advancing a game turn.
     clock.tick(60)
 
-pygame.quit() 
+pygame.quit()
