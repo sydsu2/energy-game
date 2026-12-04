@@ -195,13 +195,13 @@ def draw_game():
     panel_height = 200
     draw_panel( panel_x, panel_y, panel_width, panel_height, "INFRASTRUCTURE & WORKER ALLOCATION")
 
-    draw_text("Facility", panel_x + 10, panel_y + 25, heading_font)
-    draw_text("Workers", panel_x + 160, panel_y + 25, heading_font)
-    draw_text("Energy", panel_x + 300, panel_y + 25, heading_font)
+    draw_text(f"Facility", panel_x + 10, panel_y + 25, heading_font)
+    draw_text(f"Workers", panel_x + 160, panel_y + 25, heading_font)
+    draw_text(f"Energy", panel_x + 300, panel_y + 25, heading_font)
 
-    draw_text("Fossil fuel plant", panel_x + 10, panel_y + 60, font)
-    draw_text("Solar farm", panel_x + 10, panel_y + 100, font)
-    draw_text("Nuclear plant", panel_x + 10, panel_y + 140, font)
+    draw_text(f"Fossil fuel plant                                {0}                                       {0}", panel_x + 10, panel_y + 60, font)
+    draw_text(f"Solar farm                                       {0}                                       {0}", panel_x + 10, panel_y + 100, font)
+    draw_text(f"Nuclear plant                                    {0}                                       {0}", panel_x + 10, panel_y + 140, font)
     # This part is to update the worker count in the new infrastructure layout.
     draw_text(f"Unassigned workers: {workers - workers_in_training()}",
               panel_x + 10, panel_y + 180, font)
