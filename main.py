@@ -23,7 +23,7 @@ DARK_GREEN = (50, 120, 70)
 title_font = pygame.font.SysFont("Arial", 18, bold=True)
 heading_font = pygame.font.SysFont("Arial", 15, bold=True)
 font = pygame.font.SysFont("Arial", 12)
-small_font = pygame.font.SysFont("Arial", 10)
+small_font = pygame.font.SysFont("Arial", 12)
 
 # Game variables
 money = 200
@@ -58,7 +58,7 @@ def draw_stat(x, title, value):
 
 
 def draw_game():
-    screen.fill(WHITE)
+    screen.fill(GAME_BACKGROUND)
 
     # Main heading
     draw_text(  "ENERGY TRANSITION", 40, 10, title_font)
@@ -107,32 +107,26 @@ def draw_game():
 
     draw_text("Training queue: empty", panel2_x + 10, panel_y + 180, font)
 
+    # Game rules
+    panel3_x = panel2_x + panel_width + 20
+    pygame.draw.rect(screen, GAME_BACKGROUND, (45, 555, 1110, 175),
+    border_radius=5 )
+    # draw_text("Your energy infrastructure will appear here.", 65, 570, 
+              #font, DARK_GREEN)
+    draw_panel( panel3_x, panel_y, panel_width - 100, panel_height, "POPULATION RULES")
+    draw_text("Lose 1 worker each turn", panel3_x + 10, panel_y + 25, font)
+    draw_text("Gain 1 worker each turn", panel3_x + 10, panel_y + 60, font)
+    draw_text("50% chance to gain 1 additional worker", panel3_x + 10, panel_y + 100, small_font)
 
 
 # Main game area
-    draw_panel(40, 515, 1120, 220, "ENERGY TRANSITION SIMULATION")
+    #draw_panel(40, 515, 1120, 220, "ENERGY TRANSITION SIMULATION")
 
-# Background inside game area
-    pygame.draw.rect(screen, GAME_BACKGROUND, (45, 555, 1110, 175),
-    border_radius=5 )
+#draw_panel( 600, 585, 560, 155,  "END-OF-TURN SUMMARY")
 
-    draw_text("Your energy infrastructure will appear here.", 65, 570, 
-              font, DARK_GREEN)
-
-
-    
-    # Bottom panels
-    draw_panel( 40, 585, 530, 155, "POPULATION RULES")
-
-    draw_text("Lose 1 worker each turn", 60, 635, font)
-    draw_text("Gain 1 worker each turn", 60, 665, font)
-    draw_text("50% chance to gain 1 additional worker", 60, 695, small_font)
-
-    draw_panel( 600, 585, 560, 155,  "END-OF-TURN SUMMARY")
-
-    draw_text("Staffing check: —", 620, 635, font)
-    draw_text("Energy check: —", 620, 665, font)
-    draw_text("Income and expenses: —", 620, 695, font)
+    #draw_text("Staffing check: —", 620, 635, font)
+    #draw_text("Energy check: —", 620, 665, font)
+    #draw_text("Income and expenses: —", 620, 695, font)
 
     # End turn button
     pygame.draw.rect( screen, GREEN, (40, 755, 250, 40), border_radius=8)
