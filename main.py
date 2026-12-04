@@ -34,6 +34,32 @@ environmental_score = 50
 educated = 10
 turn = 1
 
+#assigned workers
+assigned_trained = 0
+assigned_untrained = 0
+
+#build message
+build_message = "Click a Build button to construct a plant."
+
+# Energy infrastructure variables 
+fossil_plants = 0
+solar_plants = 0
+nuclear_plants = 0
+
+# Building costs
+fossil_cost = 10
+solar_cost = 20
+nuclear_cost = 20
+
+#energy production and demand values
+#demand
+Energy_per_worker_demanded = 25000
+#supply
+Fossil_supply = 200000
+Solar_supply = 100000
+Nuclear_supply = 300000
+
+
 
 # This part is to define the End Turn button area for drawing and clicks.
 # https://www.pygame.org/docs/ref/rect.html#pygame.Rect.collidepoint
@@ -56,6 +82,14 @@ training_buttons = {
 start_training_button = pygame.Rect(470, 218, 170, 24)
 
 
+# this makes the buttons for building
+build_buttons = {
+    "fossil": pygame.Rect(345, 176, 85, 24),
+    "solar": pygame.Rect(345, 216, 85, 24),
+    "nuclear": pygame.Rect(345, 256, 85, 24),
+}
+
+
 # This part is to count all workers who are currently in training.
 def workers_in_training():
     return sum(batch["workers"] for batch in training_queue)
@@ -64,7 +98,11 @@ def workers_in_training():
 # This part is to count untrained workers who are available for training.
 def available_untrained_workers():
     # Trainees cannot work, and educated workers cannot train a second time.
-    return max(0, workers - educated - workers_in_training())
+    return max(0, workers - educated - workers_in_training() - assigned_untrained)
+
+# this is to count the trained workers
+def available_trained_workers():
+    return max(0, educated - assigned_trained)
 
 
 # This part is to check whether training is allowed and explain any limit.
@@ -110,10 +148,26 @@ def update_training():
                          if batch["turns_left"] > 0]
     return graduated
 
+#this is to calculate energy demanded 
+def energy_demand():
+    return workers * Energy_per_worker_demanded
+
+#this is to calculate the energy supplied 
+def energy_supplied():
+    return (
+        fossil_plants * Fossil_supply
+        + solar_plants * Solar_supply
+        + nuclear_plants * Nuclear_supply
+    )
+
 
 # This part is to update training and start the next turn when End Turn is clicked.
 def take_turn():
-    global turn, trained_this_turn, training_message
+    global turn, trained_this_turn, training_message, money
+
+
+    money += 20
+
 
     # Only the END TURN button calls this function.
     # Charles can calculate this turn's energy and money here later.
@@ -125,6 +179,85 @@ def take_turn():
         training_message = f"{graduated} workers graduated and can work this turn."
     else:
         training_message = "Plan your actions, then click END TURN when ready."
+
+
+
+#this builds the infrastructure (updated to account for the demand for both workers and money not just )
+def build_energy(source):
+    global money
+    global fossil_plants, solar_plants, nuclear_plants
+    global assigned_trained, assigned_untrained
+    global build_message
+
+    # Check whether there are enough workers and money.
+
+    if source == "fossil":
+
+        if money < fossil_cost:
+            build_message = "Not enough money!"
+            return
+
+        if available_untrained_workers() >= 2:
+            assigned_untrained += 2
+
+        elif available_trained_workers() >= 1:
+            assigned_trained += 1
+
+        else:
+            build_message = "Not enough available workers!"
+            return
+
+        money -= fossil_cost
+        fossil_plants += 1
+        build_message = "Fossil plant successfully built!"
+
+
+    elif source == "solar":
+
+        if money < solar_cost:
+            build_message = "Not enough money!"
+            return
+
+        if available_untrained_workers() >= 2:
+            assigned_trained += 2
+
+        elif available_trained_workers() >= 1:
+            assigned_trained += 1
+
+        else:
+            build_message = "Not enough available workers!"
+            return
+
+        money -= solar_cost
+        solar_plants += 1
+        build_message = "Solar plant successfully built!"
+
+
+    elif source == "nuclear":
+
+        if money < nuclear_cost:
+            build_message = "Not enough money!"
+            return
+
+        # Option 1: Use 4 educated workers.
+        if available_trained_workers() >= 4:
+            assigned_trained += 4
+
+        # Option 2: Use 2 educated and 4 uneducated.
+        elif (
+            available_trained_workers() >= 2
+            and available_untrained_workers() >= 4
+        ):
+            assigned_trained += 2
+            assigned_untrained += 4
+
+        else:
+            build_message = "Not enough workers for nuclear plant!"
+            return
+
+        money -= nuclear_cost
+        nuclear_plants += 1
+        build_message = "Nuclear plant successfully built!"
 
 
 def draw_text(text, x, y, font, color=BLACK):
@@ -173,11 +306,17 @@ def draw_game():
     bg_image = pygame.image.load("image.png").convert()
     bg_image = pygame.transform.scale(bg_image, (WIDTH, 500))
 
+    running = True
+    while running:
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                running = False
+
     screen.blit(bg_image, (0, 350))
     # Main heading
     draw_text(  "ENERGY TRANSITION", 40, 10, title_font)
 
-    draw_text( f"Turn {turn}", WIDTH - 100, 35, heading_font)
+    draw_text( f"Turn {turn}", WIDTH - 100, 10, heading_font)
 
     draw_text( "Allocate workers and resources to keep society running.", 42, 100, font )
 
@@ -187,24 +326,71 @@ def draw_game():
     draw_stat(40 + 160*2, "Educated workers", educated)
     draw_stat(40 + 160*3, "Environmental score", environmental_score)
     draw_stat(40 + 160*4, "Initial Income", "$20")
+    # Energy demand and supply cards
+    draw_energy_stat(840, "Energy demand",f"{energy_demand():,} MWh")
+    draw_energy_stat(1000, "Energy supplied", f"{energy_supplied():,} MWh")
+    # Draw energy demand and supply cards.
+
+def draw_energy_stat(x, title, value):
+
+    pygame.draw.rect(
+        screen, LIGHT_GRAY,
+        (x, 35, 150, 60),
+        border_radius=7
+    )
+
+    pygame.draw.rect(
+        screen, BLACK,
+        (x, 35, 150, 60),
+        2,
+        border_radius=7
+    )
+
+    draw_text(title, x + 8, 40, small_font)
+    draw_text(value, x + 8, 60, font)
 
     # Infrastructure panel
+
+
+    
     panel_x = 40
     panel_y = 120
     panel_width = 400
-    panel_height = 200
-    draw_panel( panel_x, panel_y, panel_width, panel_height, "INFRASTRUCTURE & WORKER ALLOCATION")
+    panel_height = 215
+    draw_panel(panel_x, panel_y, panel_width, panel_height, "INFRASTRUCTURE")
+    draw_text("Facility", panel_x + 10, panel_y + 28, heading_font)
+    draw_text("Number", panel_x + 160, panel_y + 28, heading_font)
+    draw_text("Cost", panel_x + 300, panel_y + 28, heading_font)
+    draw_text(f"Fossil fuel plant          {fossil_plants}", panel_x + 10, panel_y + 60, font)
+    draw_text(f"Solar farm                    {solar_plants}", panel_x + 10, panel_y + 100, font)
+    draw_text(f"Nuclear plant               {nuclear_plants}", panel_x + 10, panel_y + 140, font)
 
-    draw_text(f"Facility", panel_x + 10, panel_y + 25, heading_font)
-    draw_text(f"Workers", panel_x + 160, panel_y + 25, heading_font)
-    draw_text(f"Energy", panel_x + 300, panel_y + 25, heading_font)
-
-    draw_text(f"Fossil fuel plant                                {0}                                       {0}", panel_x + 10, panel_y + 60, font)
-    draw_text(f"Solar farm                                       {0}                                       {0}", panel_x + 10, panel_y + 100, font)
-    draw_text(f"Nuclear plant                                    {0}                                       {0}", panel_x + 10, panel_y + 140, font)
+   # Draw the Build buttons
+    costs = {"fossil": fossil_cost, "solar": solar_cost, "nuclear": nuclear_cost}
+    for source, rect in build_buttons.items():
+        cost = costs[source]
+        btn_color = GREEN 
+        pygame.draw.rect(screen, btn_color, rect, border_radius=5)
+        pygame.draw.rect(screen, BLACK, rect, 1, border_radius=5)
+        label = small_font.render(f"Build (${cost})", True, BLACK)
+        screen.blit(label, label.get_rect(center=rect.center))
+  
+  # Unassigned workers and build status message
+    unassigned = available_untrained_workers() + available_trained_workers()
+    draw_text(f"Unassigned workers: {unassigned}", panel_x + 10, panel_y + 172, font)
+    draw_text(build_message, panel_x + 10, panel_y + 192, small_font, DARK_GREEN)
+  
+  
     # This part is to update the worker count in the new infrastructure layout.
     draw_text(f"Unassigned workers: {workers - workers_in_training()}",
               panel_x + 10, panel_y + 180, font)
+
+
+
+
+
+
+
 
     # Training panel
     panel2_x = panel_x + panel_width + 20
@@ -297,10 +483,15 @@ while running:
                         if button.collidepoint(event.pos):
                             training_count = count
                             training_message = "Choose your batch, then click START TRAINING."
-                            break
+
+                # This part is to build energy infrastructure when a build button is clicked.
+                for source, button in build_buttons.items():
+                    if button.collidepoint(event.pos):
+                        build_energy(source)
+                        break
 
     draw_game()
     # This part is to limit display refresh to 60 FPS, without advancing a game turn.
     clock.tick(60)
 
-pygame.quit()
+pygame.quit() 
