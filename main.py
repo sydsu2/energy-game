@@ -201,8 +201,14 @@ def energy_supplied():
 def take_turn():
     global turn, trained_this_turn, training_message, money
 
+#income and expences cost
 
-    money += 20
+    income = 0.5 * workers
+    maintenance_cost = fossil_plants * 5 + solar_plants * 10 + nuclear_plants * 10
+    expences = maintenance_cost
+
+
+    money += income - expences
 
 
     # Only the END TURN button calls this function.
