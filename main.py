@@ -170,7 +170,10 @@ def draw_training_message(text):
 
 def draw_game():
     screen.fill(GAME_BACKGROUND)
+    bg_image = pygame.image.load("image.png").convert()
+    bg_image = pygame.transform.scale(bg_image, (WIDTH, 500))
 
+    screen.blit(bg_image, (0, 350))
     # Main heading
     draw_text(  "ENERGY TRANSITION", 40, 10, title_font)
 
@@ -202,9 +205,6 @@ def draw_game():
     # This part is to update the worker count in the new infrastructure layout.
     draw_text(f"Unassigned workers: {workers - workers_in_training()}",
               panel_x + 10, panel_y + 180, font)
-
-    #for y in [280, 330, 380]:
-        #pygame.draw.line(  screen, GRAY,  (55, y + 35), (570, y + 35), 1)
 
     # Training panel
     panel2_x = panel_x + panel_width + 20
@@ -248,10 +248,6 @@ def draw_game():
 
     # Game rules
     panel3_x = panel2_x + panel_width + 20
-    pygame.draw.rect(screen, GAME_BACKGROUND, (45, 555, 1110, 175),
-    border_radius=5 )
-    # draw_text("Your energy infrastructure will appear here.", 65, 570, 
-              #font, DARK_GREEN)
     draw_panel( panel3_x, panel_y, panel_width - 100, panel_height, "POPULATION RULES")
     draw_text("Lose 1 worker each turn", panel3_x + 10, panel_y + 25, font)
     draw_text("Gain 1 worker each turn", panel3_x + 10, panel_y + 60, font)
@@ -308,4 +304,3 @@ while running:
     clock.tick(60)
 
 pygame.quit()
-
