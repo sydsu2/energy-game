@@ -2,6 +2,7 @@
 import pygame
 
 pygame.init()
+# This part is to create a clock for the display refresh rate.
 clock = pygame.time.Clock()
 
 # Window setup
@@ -30,11 +31,11 @@ workers = 40
 educated = 10
 turn = 1
 
-# Use the same rectangle for drawing and detecting clicks.
+# This part is to define the End Turn button area for drawing and clicks.
 # https://www.pygame.org/docs/ref/rect.html#pygame.Rect.collidepoint
 end_turn_button = pygame.Rect(40, 755, 250, 40)
 
-# Training: choose a batch size, then click START TRAINING.
+# This part is to store the training choices, cost, duration and progress.
 # workers is the total headcount; educated workers are part of that total.
 training_count = 4
 training_cost = 2
@@ -42,6 +43,7 @@ training_duration = 5
 training_queue = []
 trained_this_turn = False
 training_message = "Choose 1, 2 or 4 workers, then click START TRAINING."
+# This part is to define the clickable areas for choosing 1, 2 or 4 workers.
 training_buttons = {
     1: pygame.Rect(900, 270, 65, 38),
     2: pygame.Rect(980, 270, 65, 38),
@@ -50,15 +52,18 @@ training_buttons = {
 start_training_button = pygame.Rect(790, 395, 250, 40)
 
 
+# This part is to count all workers who are currently in training.
 def workers_in_training():
     return sum(batch["workers"] for batch in training_queue)
 
 
+# This part is to count untrained workers who are available for training.
 def available_untrained_workers():
     # Trainees cannot work, and educated workers cannot train a second time.
     return max(0, workers - educated - workers_in_training())
 
 
+# This part is to check whether training is allowed and explain any limit.
 def training_reason():
     if trained_this_turn:
         return "One training batch per turn. Click END TURN when ready."
@@ -69,6 +74,7 @@ def training_reason():
     return ""
 
 
+# This part is to charge the training cost and add a new batch to the queue.
 def start_training():
     global money, trained_this_turn, training_message
 
@@ -84,6 +90,7 @@ def start_training():
     training_message = f"{training_count} workers started training. Click END TURN when ready."
 
 
+# This part is to reduce training time and graduate workers after five turns.
 def update_training():
     global educated
 
@@ -100,6 +107,7 @@ def update_training():
     return graduated
 
 
+# This part is to update training and start the next turn when End Turn is clicked.
 def take_turn():
     global turn, trained_this_turn, training_message
 
@@ -169,6 +177,7 @@ def draw_game():
     for y in [310, 360, 410]:
         pygame.draw.line(  screen, GRAY,  (55, y + 35), (570, y + 35), 1)
 
+    # This part is to show the number of workers not currently in training.
     draw_text(f"Unassigned workers: {workers - workers_in_training()}", 60, 485, font)
 
     # Training panel
@@ -176,6 +185,7 @@ def draw_game():
 
     draw_text("Workers to train", 645, 275, heading_font)
 
+    # This part is to draw the training choices and highlight the selected number.
     for count, button in training_buttons.items():
         color = GREEN if training_count == count else LIGHT_GRAY
         pygame.draw.rect(screen, color, button, border_radius=7)
@@ -183,12 +193,14 @@ def draw_game():
         label = heading_font.render(str(count), True, BLACK)
         screen.blit(label, label.get_rect(center=button.center))
 
+    # This part is to show the selected batch, total cost and available workers.
     draw_text(f"Selected: {training_count} workers | Total cost: ${training_count * training_cost}",
               645, 320, font)
     draw_text("Cost: $2 per worker | Duration: 5 turns", 645, 346, font)
     draw_text(f"Available for training: {available_untrained_workers()}",
               645, 371, small_font)
 
+    # This part is to draw Start Training and show why training is unavailable.
     reason = training_reason()
     button_color = GRAY if reason else GREEN
     pygame.draw.rect(screen, button_color, start_training_button, border_radius=8)
@@ -196,6 +208,7 @@ def draw_game():
     screen.blit(label, label.get_rect(center=start_training_button.center))
     draw_text(reason or training_message, 645, 445, small_font)
 
+    # This part is to show each training batch and its remaining turns.
     if not training_queue:
         draw_text("Training queue: empty", 645, 478, font)
     else:
@@ -216,7 +229,7 @@ def draw_game():
     draw_text("Energy check: —", 620, 665, font)
     draw_text("Income and expenses: —", 620, 695, font)
 
-    # End turn button
+    # This part is to draw End Turn and remind the player that turns are manual.
     pygame.draw.rect( screen, GREEN, end_turn_button, border_radius=8)
 
     draw_text("END TURN", 105, 762, heading_font)
@@ -235,12 +248,16 @@ while running:
         if event.type == pygame.QUIT:
             running = False
 
+        # This part is to handle a mouse click instead of advancing time automatically.
         elif event.type == pygame.MOUSEBUTTONDOWN:
             if event.button == 1:
+                # This part is to end the current turn only when End Turn is clicked.
                 if end_turn_button.collidepoint(event.pos):
                     take_turn()
+                # This part is to start training without ending the current turn.
                 elif start_training_button.collidepoint(event.pos):
                     start_training()
+                # This part is to change the training choice before starting a batch.
                 elif not trained_this_turn:
                     for count, button in training_buttons.items():
                         if button.collidepoint(event.pos):
@@ -249,7 +266,8 @@ while running:
                             break
 
     draw_game()
-    clock.tick(60)  # Display refresh only; this does not advance a turn.
+    # This part is to limit display refresh to 60 FPS, without advancing a game turn.
+    clock.tick(60)
 
 pygame.quit()
 
