@@ -1,4 +1,6 @@
 
+from pathlib import Path
+
 import pygame
 
 pygame.init()
@@ -11,6 +13,12 @@ HEIGHT = 1000
 
 screen = pygame.display.set_mode((WIDTH, HEIGHT))
 pygame.display.set_caption("Sustainable city")
+
+# This part is to find the background beside main.py, regardless of the terminal folder.
+background_path = Path(__file__).resolve().parent / "image.png"
+# This part is to load and resize the background once instead of every frame.
+bg_image = pygame.image.load(str(background_path)).convert()
+bg_image = pygame.transform.scale(bg_image, (WIDTH, 500))
 
 # Colors
 WHITE = (255, 255, 255)
@@ -80,6 +88,34 @@ training_buttons = {
     4: pygame.Rect(750, 148, 40, 24),
 }
 start_training_button = pygame.Rect(470, 218, 170, 24)
+
+# This part is to store the Rules tab state and its clickable areas.
+show_rules = False
+rules_button = pygame.Rect(960, 40, 110, 34)
+rules_tab = pygame.Rect(180, 100, 840, 680)
+rules_x_button = pygame.Rect(rules_tab.right - 48, rules_tab.top + 16, 30, 30)
+rules_close_button = pygame.Rect(rules_tab.right - 136, rules_tab.bottom - 54, 112, 32)
+rules_font = pygame.font.SysFont("Arial", 15)
+rules_heading_font = pygame.font.SysFont("Arial", 17, bold=True)
+
+# This part is to collect the current team rules in one place.
+rules_sections = [
+    ("GOAL", "Manage workers and energy resources to keep society running. "
+     "Balance electricity supply, the budget and the environmental score."),
+    ("STARTING RESOURCES", "$200, 40 total workers, 10 educated workers and "
+     "an environmental score of 50. Educated workers are part of the total workforce."),
+    ("TAKING A TURN", "Plan your actions first. Time moves only when you click END TURN. "
+     "Reading or closing Rules does not advance the turn or change your resources."),
+    ("WORKERS AND ENERGY", "The three facility types are fossil fuel, solar and nuclear. "
+     "Workers in training are unavailable for work. Educated workers cannot train again."),
+    ("TRAINING", "Choose 1, 2 or 4 workers, then click START TRAINING. "
+     "Training costs $2 per worker and you may start one batch per turn. "
+     "A batch graduates after five END TURN clicks and joins the educated workforce. "
+     "You need enough money and available untrained workers to start."),
+    ("POPULATION RULES", "Each turn, lose 1 worker and gain 1 worker. "
+     "There is also a 50% chance to gain 1 additional worker."),
+]
+
 
 
 # this makes the buttons for building
@@ -301,6 +337,50 @@ def draw_training_message(text):
         draw_text(line, 470, y, small_font)
 
 
+# This part is to wrap rules text within the tab and return the next line position.
+def draw_rules_text(text, x, y, width):
+    line = ""
+    for word in text.split():
+        next_line = f"{line} {word}".strip()
+        if rules_font.size(next_line)[0] > width and line:
+            draw_text(line, x, y, rules_font)
+            y += 22
+            line = word
+        else:
+            line = next_line
+    if line:
+        draw_text(line, x, y, rules_font)
+        y += 22
+    return y
+
+
+# This part is to draw a closable Rules tab above the game interface.
+def draw_rules_tab():
+    overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+    overlay.fill((0, 0, 0, 110))
+    screen.blit(overlay, (0, 0))
+    pygame.draw.rect(screen, WHITE, rules_tab, border_radius=12)
+    pygame.draw.rect(screen, DARK_GREEN, rules_tab, 2, border_radius=12)
+    draw_text("GAME RULES", rules_tab.x + 26, rules_tab.y + 22,
+              rules_heading_font, DARK_GREEN)
+    pygame.draw.line(screen, GRAY, (rules_tab.x + 24, rules_tab.y + 62),
+                     (rules_tab.right - 24, rules_tab.y + 62), 1)
+
+    pygame.draw.rect(screen, LIGHT_GRAY, rules_x_button, border_radius=5)
+    label = rules_heading_font.render("X", True, BLACK)
+    screen.blit(label, label.get_rect(center=rules_x_button.center))
+    y = rules_tab.y + 82
+    for heading, text in rules_sections:
+        draw_text(heading, rules_tab.x + 26, y, rules_heading_font, DARK_GREEN)
+        y = draw_rules_text(text, rules_tab.x + 26, y + 26, rules_tab.width - 52) + 14
+
+    pygame.draw.rect(screen, GREEN, rules_close_button, border_radius=6)
+    label = rules_heading_font.render("CLOSE", True, BLACK)
+    screen.blit(label, label.get_rect(center=rules_close_button.center))
+    draw_text("Press Esc or close this tab to return to your current turn.",
+              rules_tab.x + 26, rules_tab.bottom - 47, rules_font)
+
+
 def draw_game():
     screen.fill(GAME_BACKGROUND)
     bg_image = pygame.image.load("image.png").convert()
@@ -432,12 +512,11 @@ def draw_energy_stat(x, title, value):
                       panel2_x + 10 + column * 190,
                       panel_y + 156 + row * 14, small_font)
 
-    # Game rules
-    panel3_x = panel2_x + panel_width + 20
-    draw_panel( panel3_x, panel_y, panel_width - 100, panel_height, "POPULATION RULES")
-    draw_text("Lose 1 worker each turn", panel3_x + 10, panel_y + 25, font)
-    draw_text("Gain 1 worker each turn", panel3_x + 10, panel_y + 60, font)
-    draw_text("50% chance to gain 1 additional worker", panel3_x + 10, panel_y + 100, small_font)
+    # This part is to open Rules from the empty space in the top-right corner.
+    pygame.draw.rect(screen, GREEN, rules_button, border_radius=6)
+    pygame.draw.rect(screen, DARK_GREEN, rules_button, 1, border_radius=6)
+    label = heading_font.render("RULES", True, BLACK)
+    screen.blit(label, label.get_rect(center=rules_button.center))
 
 
 # Main game area
@@ -455,6 +534,9 @@ def draw_energy_stat(x, title, value):
     screen.blit(label, label.get_rect(center=end_turn_button.center))
     draw_text("Time moves only when you click END TURN.", 315, 768, small_font)
 
+    # This part is to draw the Rules tab last so it appears above everything else.
+    if show_rules:
+        draw_rules_tab()
     pygame.display.flip()
 
 
@@ -468,11 +550,23 @@ while running:
         if event.type == pygame.QUIT:
             running = False
 
+        # This part is to close Rules with Esc without changing the game state.
+        elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+            show_rules = False
+
         # This part is to handle a mouse click instead of advancing time automatically.
         elif event.type == pygame.MOUSEBUTTONDOWN:
             if event.button == 1:
+                # This part is to handle the Rules tab before the game buttons underneath.
+                if show_rules:
+                    if (rules_x_button.collidepoint(event.pos)
+                            or rules_close_button.collidepoint(event.pos)
+                            or not rules_tab.collidepoint(event.pos)):
+                        show_rules = False
+                elif rules_button.collidepoint(event.pos):
+                    show_rules = True
                 # This part is to end the current turn only when End Turn is clicked.
-                if end_turn_button.collidepoint(event.pos):
+                elif end_turn_button.collidepoint(event.pos):
                     take_turn()
                 # This part is to start training without ending the current turn.
                 elif start_training_button.collidepoint(event.pos):
