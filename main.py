@@ -230,6 +230,7 @@ def build_energy(source):
     global fossil_plants, solar_plants, nuclear_plants
     global assigned_trained, assigned_untrained
     global build_message
+    global environmental_score
 
     # Check whether there are enough workers and money.
 
@@ -251,6 +252,7 @@ def build_energy(source):
 
         money -= fossil_cost
         fossil_plants += 1
+        environmental_score -= 7  # Fossil plants reduce environmental score
         build_message = "Fossil plant successfully built!"
 
 
@@ -299,6 +301,7 @@ def build_energy(source):
 
         money -= nuclear_cost
         nuclear_plants += 1
+        environmental_score -= 5  # Nuclear plants reduce environmental score
         build_message = "Nuclear plant successfully built!"
 
 
