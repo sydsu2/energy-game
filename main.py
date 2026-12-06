@@ -20,6 +20,22 @@ background_path = Path(__file__).resolve().parent / "image.png"
 bg_image = pygame.image.load(str(background_path)).convert()
 bg_image = pygame.transform.scale(bg_image, (WIDTH, 500))
 
+
+# Load energy infrastructure images
+fossil_image = pygame.image.load("fossil_plant.png").convert_alpha()
+solar_image = pygame.image.load("solar_farm.png").convert_alpha()
+nuclear_image = pygame.image.load("nuclear_plant.png").convert_alpha()
+
+# Resize images while keeping their proportions
+def resize_building(image, height):
+    width = int(image.get_width() * height / image.get_height())
+    return pygame.transform.smoothscale(image, (width, height))
+
+fossil_image = resize_building(fossil_image, 105)
+solar_image = resize_building(solar_image, 100)
+nuclear_image = resize_building(nuclear_image, 105)
+
+
 # Colors
 WHITE = (255, 255, 255)
 BLACK = (20, 20, 20)
@@ -397,9 +413,38 @@ def draw_energy_stat(x, title, value):
     draw_text(value, x + 8, 60, font)
 
 
+def draw_built_plants():
+
+    buildings = []
+
+    # Add buildings according to the number constructed
+    buildings.extend([fossil_image] * fossil_plants)
+    buildings.extend([solar_image] * solar_plants)
+    buildings.extend([nuclear_image] * nuclear_plants)
+
+    # Display buildings in the city
+    start_x = 430
+    start_y = 630
+    spacing = 120
+    max_per_row = 6
+
+    for i, building in enumerate(buildings):
+
+        column = i % max_per_row
+        row = i // max_per_row
+
+        x = start_x + column * spacing
+        y = start_y - row * 110
+
+        screen.blit(building, (x, y))
+
+
 def draw_game():
     screen.fill(GAME_BACKGROUND)
     screen.blit(bg_image, (0, 350))
+
+    # Display all constructed energy plants
+    draw_built_plants()
 
     # Heading and stat cards
     draw_text("ENERGY TRANSITION", 40, 10, title_font)
