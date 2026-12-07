@@ -219,9 +219,17 @@ def energy_supplied():
     )
 
 
-#this part adds workers
 
-def workers_gained():
+
+# This part is to update training and start the next turn when End Turn is clicked.
+def take_turn():
+    global turn, trained_this_turn, training_message, money
+    global low_environment_turns, game_over, failure_message
+    if game_over:
+        return
+
+
+#this part adds workers
     global workers
 
     # always gain 1 worker
@@ -231,20 +239,13 @@ def workers_gained():
     if random.random() < chance_add_extra_worker:
         workers += 1
 
-
-
 #this affects chance to lose a extra worker
-def update_chance_to_lose_workers ():
 
-    
 
     global chance_lose_extra_worker 
     chance_lose_extra_worker = (100 - environmental_score)/100
 
 #this part loses workers
-
-def workers_lost():
-    global workers
 
 #loses a worker
 
@@ -257,12 +258,8 @@ def workers_lost():
         workers -= 1
 
 
-# This part is to update training and start the next turn when End Turn is clicked.
-def take_turn():
-    global turn, trained_this_turn, training_message, money
-    global low_environment_turns, game_over, failure_message
-    if game_over:
-        return
+
+    
     # This part is to keep Charles's income and maintenance calculation.
     income = 0.5 * workers
     maintenance_cost = fossil_plants * 5 + solar_plants * 10 + nuclear_plants * 10
