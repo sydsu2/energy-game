@@ -1,5 +1,6 @@
 from pathlib import Path
 import pygame
+import random
 pygame.init()
 
 # This part is to limit the display refresh rate without advancing a turn.
@@ -57,6 +58,10 @@ small_font = pygame.font.SysFont("Arial", 13)
 label_font = pygame.font.SysFont("Arial", 12)
 button_font = pygame.font.SysFont("Arial", 14, bold=True)
 number_font = pygame.font.SysFont("Arial", 24, bold=True)
+
+# random chance for workers
+chance_add_extra_worker = 0.50
+chance_lose_extra_worker = 0.0
 
 # Game variables
 money = 200
@@ -212,6 +217,45 @@ def energy_supplied():
         + solar_plants * Solar_supply
         + nuclear_plants * Nuclear_supply
     )
+
+
+#this part adds workers
+
+def workers_gained():
+    global workers
+
+    # always gain 1 worker
+    workers += 1
+    
+    # chance for a extra worker
+    if random.random() < chance_add_extra_worker:
+        workers += 1
+
+
+
+#this affects chance to lose a extra worker
+def update_chance_to_lose_workers ():
+
+    
+
+    global chance_lose_extra_worker 
+    chance_lose_extra_worker = (100 - environmental_score)/100
+
+#this part loses workers
+
+def workers_lost():
+    global workers
+
+#loses a worker
+
+    if workers > 0:
+        workers -= 1
+
+#chance to lose 1 more depending on score 
+
+    if workers > 0 and random.random() < chance_lose_extra_worker:
+        workers -= 1
+
 
 # This part is to update training and start the next turn when End Turn is clicked.
 def take_turn():
