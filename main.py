@@ -57,6 +57,7 @@ workers = 40
 environmental_score = 50
 educated = 10
 turn = 1
+game_over = False
 
 #assigned workers
 assigned_trained = 0
@@ -247,6 +248,7 @@ def build_energy(source):
     global assigned_trained, assigned_untrained
     global build_message
     global environmental_score
+    global game_over
 
     # Check whether there are enough workers and money.
 
@@ -269,6 +271,8 @@ def build_energy(source):
         money -= fossil_cost
         fossil_plants += 1
         environmental_score -= 7  # Fossil plants reduce environmental score
+        if environmental_score <= 0:
+            game_over = True
         build_message = "Fossil plant successfully built!"
 
 
@@ -318,6 +322,8 @@ def build_energy(source):
         money -= nuclear_cost
         nuclear_plants += 1
         environmental_score -= 5  # Nuclear plants reduce environmental score
+        if environmental_score <= 0:
+            game_over = True
         build_message = "Nuclear plant successfully built!"
 
 
@@ -439,6 +445,34 @@ def draw_built_plants():
         screen.blit(building, (x, y))
 
 
+def draw_game_over():
+
+    # Dark transparent overlay
+    overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+    overlay.fill((0, 0, 0, 180))
+    screen.blit(overlay, (0, 0))
+
+    # Game over title
+    game_over_font = pygame.font.SysFont("Arial", 65, bold=True)
+    message_font = pygame.font.SysFont("Arial", 25)
+
+    title = game_over_font.render("GAME OVER", True, (255, 80, 80))
+    message = message_font.render(
+        "Your environmental score has reached zero!",
+        True, WHITE
+    )
+
+    screen.blit(
+        title,
+        title.get_rect(center=(WIDTH // 2, HEIGHT // 2 - 40))
+    )
+
+    screen.blit(
+        message,
+        message.get_rect(center=(WIDTH // 2, HEIGHT // 2 + 40))
+    )
+
+
 def draw_game():
     screen.fill(GAME_BACKGROUND)
     screen.blit(bg_image, (0, 350))
@@ -534,6 +568,11 @@ def draw_game():
     # Rules tab goes last so it sits on top
     if show_rules:
         draw_rules_tab()
+
+    # Displays GAME OVER when environmental score less or equal to zero
+    if game_over:
+        draw_game_over()
+
     pygame.display.flip()
 
 # Main game loop
@@ -545,6 +584,9 @@ while running:
 
         if event.type == pygame.QUIT:
             running = False
+
+        elif game_over:
+            pass
 
         # Close Rules with Esc
         elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
