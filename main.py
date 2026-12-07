@@ -423,10 +423,10 @@ def draw_built_plants():
     buildings.extend([nuclear_image] * nuclear_plants)
 
     # Display buildings in the city
-    start_x = 430
+    start_x = 100
     start_y = 630
     spacing = 120
-    max_per_row = 6
+    max_per_row = 8
 
     for i, building in enumerate(buildings):
 
