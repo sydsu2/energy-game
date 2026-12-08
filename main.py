@@ -96,6 +96,14 @@ Fossil_supply = 200000
 Solar_supply = 100000
 Nuclear_supply = 300000
 
+
+#this is for energy trade in event of a shortage
+energy_price = 0.00005
+energy_bought = 0
+energy_shortage = 0
+
+
+
 # This part is to define the End Turn button area for drawing and clicks.
 # https://www.pygame.org/docs/ref/rect.html#pygame.Rect.collidepoint
 end_turn_button = pygame.Rect(987, 746, 265, 44)
@@ -218,6 +226,26 @@ def energy_supplied():
         + nuclear_plants * Nuclear_supply
     )
 
+
+#this is the shortage(if there is one) in energy
+
+def calculate_energy_shortage():
+    global energy_shortage
+    energy_shortage = max (0, energy_demand - energy_supplied)
+    return energy_shortage
+
+#this part is to buy energy
+def buy_energy():
+    global money, energy_bought, workers
+    cost_for_energy = energy_shortage * energy_price
+
+    if energy_shortage >0:
+        money >= cost_for_energy
+        money -= cost_for_energy
+        energy_bought = energy_shortage
+    else:
+        energy_bought = 0
+        workers -= 1
 
 
 
@@ -342,13 +370,47 @@ def build_energy(source):
     # This part is to remember staff so removal can return the exact workers.
     plant_staff[source].append((assigned_untrained - staff_before[0],
                                 assigned_trained - staff_before[1]))
-    update_environment()
+#removed this bc it caused a bug
+#     update_environment()
 
-# This part is to score only the share of clean factories.
+# This part is to score only the share of clean factories. (old score system)
+#def update_environment():
+#    global environmental_score
+#    total = fossil_plants + solar_plants + nuclear_plants
+#    environmental_score = round(100 * (1 - fossil_plants / total), 1) if total else 100
+
+#updated environmental score
+
 def update_environment():
+
+
     global environmental_score
+    current_score = environmental_score
     total = fossil_plants + solar_plants + nuclear_plants
-    environmental_score = round(100 * (1 - fossil_plants / total), 1) if total else 100
+    if total <= 0:
+        change = 5.0
+    else:
+        fossil_percent = (fossil_plants/total) * 100
+
+        if fossil_percent == 0:
+            change = 5.0
+        elif fossil_percent <= 5.0:
+            change = 4.0
+        elif fossil_percent <= 10.0:
+            change = 3.0
+        elif fossil_percent <= 15:
+            change = 2.0
+        else:
+            change = -(fossil_percent * 0.05)
+
+    environmental_score = round(max(0.0, min(100.0, current_score + change)), 1)
+
+
+        
+
+
+
+
 
 # This part is to remove one plant and release its staff.
 def remove_energy(source):
@@ -372,7 +434,8 @@ def remove_energy(source):
         nuclear_plants -= 1
         cost = nuclear_cost
     money += cost * 0.25
-    update_environment()
+#removed this bc it caused a bug 
+#    update_environment()
     show_message(f"Removed {source} plant. Workers released; ${cost * 0.25:g} refunded.")
 
 # This part is to display a short message without stopping the Pygame loop.
