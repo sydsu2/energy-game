@@ -227,25 +227,7 @@ def energy_supplied():
     )
 
 
-#this is the shortage(if there is one) in energy
 
-def calculate_energy_shortage():
-    global energy_shortage
-    energy_shortage = max (0, energy_demand - energy_supplied)
-    return energy_shortage
-
-#this part is to buy energy
-def buy_energy():
-    global money, energy_bought, workers
-    cost_for_energy = energy_shortage * energy_price
-
-    if energy_shortage >0:
-        money >= cost_for_energy
-        money -= cost_for_energy
-        energy_bought = energy_shortage
-    else:
-        energy_bought = 0
-        workers -= 1
 
 
 
@@ -286,7 +268,7 @@ def take_turn():
         workers -= 1
 
 
-
+    buy_energy()
     
     # This part is to keep Charles's income and maintenance calculation.
     income = 0.5 * workers
@@ -406,7 +388,34 @@ def update_environment():
     environmental_score = round(max(0.0, min(100.0, current_score + change)), 1)
 
 
-        
+
+
+
+
+
+#this is the shortage(if there is one) in energy
+
+def calculate_energy_shortage():
+    global energy_shortage
+    energy_shortage = max (0, energy_demand() - energy_supplied())
+    return energy_shortage
+
+#this part is to buy energy
+def buy_energy():
+    global money, energy_bought, workers
+    calculate_energy_shortage()
+    cost_for_energy = energy_shortage * energy_price
+
+    if energy_shortage > 0:
+        if money >= cost_for_energy:
+            money -= cost_for_energy
+            energy_bought = energy_shortage
+        else:
+            energy_bought = 0
+            workers -= 1     
+    else:
+        #buy nothing if no shortage
+        energy_bought = 0
 
 
 
