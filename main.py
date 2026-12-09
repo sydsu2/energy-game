@@ -30,13 +30,13 @@ nuclear_image = pygame.image.load(str(background_path.parent / "nuclear_plant.pn
 def resize_building(image, height):
     width = int(image.get_width() * height / image.get_height())
     return pygame.transform.smoothscale(image, (width, height))
-fossil_image = resize_building(fossil_image, 100)
-solar_image = resize_building(solar_image, 90)
-nuclear_image = resize_building(nuclear_image, 100)
+fossil_image = resize_building(fossil_image, 75)
+solar_image = resize_building(solar_image, 75)
+nuclear_image = resize_building(nuclear_image, 75)
 factory_icons = {
-    "fossil": resize_building(fossil_image, 70),
-    "solar": resize_building(solar_image, 70),
-    "nuclear": resize_building(nuclear_image, 70),
+    "fossil": resize_building(fossil_image, 65),
+    "solar": resize_building(solar_image, 65),
+    "nuclear": resize_building(nuclear_image, 65),
 }
 
 # Colors
@@ -97,12 +97,10 @@ Fossil_supply = 200000
 Solar_supply = 100000
 Nuclear_supply = 300000
 
-
 #this is for energy trade in event of a shortage
 energy_price = 0.00005
 energy_bought = 0
 energy_shortage = 0
-
 
 
 # This part is to define the End Turn button area for drawing and clicks.
@@ -226,9 +224,6 @@ def energy_supplied():
         + solar_plants * Solar_supply
         + nuclear_plants * Nuclear_supply
     )
-
-
-
 
 
 
@@ -356,19 +351,11 @@ def build_energy(source):
     # This part is to remember staff so removal can return the exact workers.
     plant_staff[source].append((assigned_untrained - staff_before[0],
                                 assigned_trained - staff_before[1]))
-#removed this bc it caused a bug
-#     update_environment()
 
-# This part is to score only the share of clean factories. (old score system)
-#def update_environment():
-#    global environmental_score
-#    total = fossil_plants + solar_plants + nuclear_plants
-#    environmental_score = round(100 * (1 - fossil_plants / total), 1) if total else 100
 
 #updated environmental score
 
 def update_environment():
-
 
     global environmental_score
     current_score = environmental_score
@@ -390,11 +377,6 @@ def update_environment():
             change = -(fossil_percent * 0.05)
 
     environmental_score = round(max(0.0, min(100.0, current_score + change)), 1)
-
-
-
-
-
 
 
 #this is the shortage(if there is one) in energy
@@ -422,9 +404,6 @@ def buy_energy():
         energy_bought = 0
 
 
-
-
-
 # This part is to remove one plant and release its staff.
 def remove_energy(source):
     global money, fossil_plants, solar_plants, nuclear_plants
@@ -447,7 +426,7 @@ def remove_energy(source):
         nuclear_plants -= 1
         cost = nuclear_cost
     money += cost * 0.25
-#removed this bc it caused a bug 
+
 #    update_environment()
     show_message(f"Removed {source} plant. Workers released; ${cost * 0.25:g} refunded.")
 
@@ -539,15 +518,15 @@ def draw_built_plants():
     buildings.extend([fossil_image] * fossil_plants)
     buildings.extend([solar_image] * solar_plants)
     buildings.extend([nuclear_image] * nuclear_plants)
-    start_x = 100
-    start_y = 600
-    spacing = 110
-    max_per_row = 6
+    start_x = 140
+    start_y = 650
+    spacing = 100
+    max_per_row = 5
     for i, building in enumerate(buildings):
         column = i % max_per_row
         row = i // max_per_row
         x = start_x + column * spacing
-        y = start_y - row * 110
+        y = start_y - row * 60
         screen.blit(building, (x, y))
 
 def draw_game():
