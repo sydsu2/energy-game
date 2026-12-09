@@ -17,7 +17,7 @@ background_path = Path(__file__).resolve().parent / "image.png"
 
 # This part is to load and resize the background once instead of every frame.
 bg_image = pygame.image.load(str(background_path)).convert()
-picture_scale = min(766 / bg_image.get_width(), 287 / bg_image.get_height())
+picture_scale = min(788 / bg_image.get_width(), 310 / bg_image.get_height())
 bg_image = pygame.transform.smoothscale(bg_image,
     (round(bg_image.get_width() * picture_scale), round(bg_image.get_height() * picture_scale)))
 
@@ -30,13 +30,13 @@ nuclear_image = pygame.image.load(str(background_path.parent / "nuclear_plant.pn
 def resize_building(image, height):
     width = int(image.get_width() * height / image.get_height())
     return pygame.transform.smoothscale(image, (width, height))
-fossil_image = resize_building(fossil_image, 105)
-solar_image = resize_building(solar_image, 100)
-nuclear_image = resize_building(nuclear_image, 105)
+fossil_image = resize_building(fossil_image, 100)
+solar_image = resize_building(solar_image, 90)
+nuclear_image = resize_building(nuclear_image, 100)
 factory_icons = {
-    "fossil": resize_building(fossil_image, 72),
-    "solar": resize_building(solar_image, 72),
-    "nuclear": resize_building(nuclear_image, 72),
+    "fossil": resize_building(fossil_image, 70),
+    "solar": resize_building(solar_image, 70),
+    "nuclear": resize_building(nuclear_image, 70),
 }
 
 # Colors
@@ -88,8 +88,9 @@ solar_cost = 20
 nuclear_cost = 20
 
 #energy production and demand values
-#demand
-Energy_per_worker_demanded = 25000
+#seasonal demand
+season = 0
+seasonal_energy_per_worker_demanded  = [25000, 30000, 20000, 35000]
 
 #supply
 Fossil_supply = 200000
@@ -216,7 +217,7 @@ def update_training():
 
 #this is to calculate energy demanded
 def energy_demand():
-    return workers * Energy_per_worker_demanded
+    return workers * seasonal_energy_per_worker_demanded[season]
 
 #this is to calculate the energy supplied
 def energy_supplied():
@@ -233,6 +234,7 @@ def energy_supplied():
 
 # This part is to update training and start the next turn when End Turn is clicked.
 def take_turn():
+    global season
     global turn, trained_this_turn, training_message, money
     global low_environment_turns, game_over, failure_message
     if game_over:
@@ -292,6 +294,8 @@ def take_turn():
     game_over = bool(failure_message)
     if not game_over:
         turn += 1
+        if (turn - 1) % 3 == 0:
+            season = (season + 1) % 4
         trained_this_turn = False
 
 #this builds the infrastructure (updated to account for the demand for both workers and money not just )
@@ -454,11 +458,13 @@ def show_message(text):
     message_until = pygame.time.get_ticks() + 3000
 
 def new_game():
+    global season
     global money, workers, educated, environmental_score, turn
     global fossil_plants, solar_plants, nuclear_plants, assigned_untrained, assigned_trained
     global low_environment_turns, game_over, failure_message, trained_this_turn, show_rules
     global training_message, build_message, message
     money, workers, educated, environmental_score, turn = 200, 40, 10, 100, 1
+    season = 0
     fossil_plants = solar_plants = nuclear_plants = 0
     assigned_untrained = assigned_trained = low_environment_turns = 0
     game_over = trained_this_turn = False
@@ -583,10 +589,10 @@ def draw_game():
 
     # This part is to keep the unlabelled city picture left and training right.
     draw_panel(28, 426, 788, 310, "")
-    picture_x = 39 + (766 - bg_image.get_width()) // 2
-    picture_y = 437 + (287 - bg_image.get_height()) // 2
+    picture_x = 28 + (788 - bg_image.get_width()) // 2
+    picture_y = 426 + (310 - bg_image.get_height()) // 2
     screen.blit(bg_image, (picture_x, picture_y))
-    screen.set_clip(pygame.Rect(39, 437, 766, 287))
+    screen.set_clip(pygame.Rect(26, 424, 786, 308))
     draw_built_plants()
     screen.set_clip(None)
     draw_panel(832, 426, 420, 310, "02  PEOPLE & TRAINING")
