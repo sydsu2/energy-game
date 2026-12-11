@@ -179,7 +179,7 @@ rules_heading_font = pygame.font.SysFont("Arial", 17, bold=True)
 rules_sections = [
     ("GOAL", f"Meet demand, earn money and limit pollution. No turn limit. Start: ${starting_money}; 40 workers, including 10 trained."),
     ("PLANTS", f"Fossil: ${fossil_cost}, {Fossil_supply:,} MWh, ${fossil_upkeep} upkeep per turn; this is the polluting type. Solar: ${solar_cost}, {Solar_supply:,} MWh, ${solar_upkeep} upkeep. Nuclear: ${nuclear_cost}, {Nuclear_supply:,} MWh, ${nuclear_upkeep} upkeep. Solar and nuclear are clean in this game."),
-    ("STAFF", "Fossil / solar: 2 untrained or 1 trained. Nuclear: 4 trained, or 2 trained + 4 untrained. Choose staff when building solar or nuclear. Removal returns staff and 25% of build cost."),
+    ("STAFF", "Fossil / solar: 2 untrained or 1 trained. Nuclear: 4 trained, or 2 trained + 4 untrained. Choose staff when building any plant. Removal returns staff and 25% of build cost."),
     ("TRAINING", f"Choose 1, 2 or 4 workers. Training costs ${training_cost} each and takes {training_duration} End Turn clicks. One batch per turn. Trainees cannot work. Graduates become trained workers within the same total workforce."),
     ("SCORE", f"Environment changes each turn. No fossil plants: +5 points. Fossil share up to 15%: +2 to +4. Above 15%: lose fossil percentage x {pollution_rate:g} points. Each nuclear leak subtracts another 5 points."),
     ("END TURN", f"Income = ${income_per_worker:.2f} x total workers, minus plant upkeep and energy purchases. Only End Turn advances time. Money below $0, or a score below 20 for five consecutive turns, ends the game. Click New game to restart."),
@@ -206,7 +206,7 @@ card_repair_buttons = {
 
 # This part is to store the worker choices as (untrained, trained).
 pending_build = None
-staff_options = {"solar": [(2, 0), (0, 1)], "nuclear": [(0, 4), (4, 2)]}
+staff_options = {"fossil": [(2, 0), (0, 1)], "solar": [(2, 0), (0, 1)], "nuclear": [(0, 4), (4, 2)]}
 staff_buttons = [pygame.Rect(350, 365, 580, 44), pygame.Rect(350, 425, 580, 44)]
 staff_cancel_button = pygame.Rect(520, 490, 240, 32)
 
@@ -453,55 +453,38 @@ def take_turn():
 
 #this builds the infrastructure (updated to account for the demand for both workers and money not just )
 def build_energy(source, staff=None):
-    global money
-    global fossil_plants, solar_plants, nuclear_plants
-    global assigned_trained, assigned_untrained
-    global build_message, pending_build
-    staff_before = (assigned_untrained, assigned_trained)
-    if game_over:
+    global money, fossil_plants, solar_plants, nuclear_plants
+    global assigned_trained, assigned_untrained, build_message, pending_build
+    if game_over or source not in staff_options:
         return
+    cost = {"fossil": fossil_cost, "solar": solar_cost, "nuclear": nuclear_cost}[source]
+    if money < cost:
+        build_message = "Not enough money!"
+        return
+    # This part is to ask the player before spending money or assigning workers.
+    if staff is None:
+        if any(enough_staff(u, t) for u, t in staff_options[source]):
+            pending_build = source
+        else:
+            build_message = "Not enough available workers!"
+        return
+    if staff not in staff_options[source] or not enough_staff(*staff):
+        build_message = "Not enough available workers!"
+        return
+    untrained, trained = staff
+    assigned_untrained += untrained
+    assigned_trained += trained
+    money -= cost
     if source == "fossil":
-        if money < fossil_cost:
-            build_message = "Not enough money!"
-            return
-        if available_untrained_workers() >= 2:
-            assigned_untrained += 2
-        elif available_trained_workers() >= 1:
-            assigned_trained += 1
-        else:
-            build_message = "Not enough available workers!"
-            return
-        money -= fossil_cost
         fossil_plants += 1
-        build_message = "Fossil plant successfully built!"
-    elif source in staff_options:
-        cost = solar_cost if source == "solar" else nuclear_cost
-        if money < cost:
-            build_message = "Not enough money!"
-            return
-        # This part is to ask the player before spending money or assigning workers.
-        if staff is None:
-            if any(enough_staff(u, t) for u, t in staff_options[source]):
-                pending_build = source
-            else:
-                build_message = "Not enough available workers!"
-            return
-        untrained, trained = staff
-        if staff not in staff_options[source] or not enough_staff(untrained, trained):
-            build_message = "Not enough available workers!"
-            return
-        assigned_untrained += untrained
-        assigned_trained += trained
-        money -= cost
-        if source == "solar":
-            solar_plants += 1
-        else:
-            nuclear_plants += 1
-        pending_build = None
-        build_message = f"Built {source}: {untrained} untrained + {trained} trained workers."
-    # This part is to remember staff so removal can return the exact workers.
-    plant_staff[source].append((assigned_untrained - staff_before[0],
-                                assigned_trained - staff_before[1]))
+    elif source == "solar":
+        solar_plants += 1
+    else:
+        nuclear_plants += 1
+    # This part is to remember the exact staff so removal can return those workers.
+    plant_staff[source].append(staff)
+    pending_build = None
+    build_message = f"Built {source}: {untrained} untrained + {trained} trained workers."
 
 
 #updated environmental score
@@ -825,7 +808,7 @@ def draw_staff_popup():
     overlay.fill((0, 0, 0, 110))
     screen.blit(overlay, (0, 0))
     draw_panel(320, 240, 640, 300, "Choose workers: " + pending_build.title())
-    cost = solar_cost if pending_build == "solar" else nuclear_cost
+    cost = {"fossil": fossil_cost, "solar": solar_cost, "nuclear": nuclear_cost}[pending_build]
     draw_text(f"Build cost: ${cost}. Choose one staffing option.", 350, 292, font)
     draw_text(f"Available: {available_untrained_workers()} untrained / {available_trained_workers()} trained",
               350, 321, font)
