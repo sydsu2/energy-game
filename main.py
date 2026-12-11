@@ -179,7 +179,7 @@ rules_heading_font = pygame.font.SysFont("Arial", 17, bold=True)
 rules_sections = [
     ("GOAL", f"Meet demand, earn money and limit pollution. No turn limit. Start: ${starting_money}; 40 workers, including 10 trained."),
     ("PLANTS", f"Fossil: ${fossil_cost}, {Fossil_supply:,} MWh, ${fossil_upkeep} upkeep per turn; this is the polluting type. Solar: ${solar_cost}, {Solar_supply:,} MWh, ${solar_upkeep} upkeep. Nuclear: ${nuclear_cost}, {Nuclear_supply:,} MWh, ${nuclear_upkeep} upkeep. Solar and nuclear are clean in this game."),
-    ("STAFF", "Fossil and solar use 2 ordinary workers or 1 trained worker. Nuclear uses 4 trained workers, or 2 trained plus 4 ordinary. Remove a plant to release its staff and recover 25% of its build cost."),
+    ("STAFF", "Fossil / solar: 2 untrained or 1 trained. Nuclear: 4 trained, or 2 trained + 4 untrained. Choose staff when building solar or nuclear. Removal returns staff and 25% of build cost."),
     ("TRAINING", f"Choose 1, 2 or 4 workers. Training costs ${training_cost} each and takes {training_duration} End Turn clicks. One batch per turn. Trainees cannot work. Graduates become trained workers within the same total workforce."),
     ("SCORE", f"Environment changes each turn. No fossil plants: +5 points. Fossil share up to 15%: +2 to +4. Above 15%: lose fossil percentage x {pollution_rate:g} points. Each nuclear leak subtracts another 5 points."),
     ("END TURN", f"Income = ${income_per_worker:.2f} x total workers, minus plant upkeep and energy purchases. Only End Turn advances time. Money below $0, or a score below 20 for five consecutive turns, ends the game. Click New game to restart."),
@@ -204,6 +204,12 @@ card_repair_buttons = {
     "nuclear": pygame.Rect(1120, 371, 116, 30),
 }
 
+# This part is to store the worker choices as (untrained, trained).
+pending_build = None
+staff_options = {"solar": [(2, 0), (0, 1)], "nuclear": [(0, 4), (4, 2)]}
+staff_buttons = [pygame.Rect(350, 365, 580, 44), pygame.Rect(350, 425, 580, 44)]
+staff_cancel_button = pygame.Rect(520, 490, 240, 32)
+
 # This part is to count all workers who are currently in training.
 def workers_in_training():
     return sum(batch["workers"] for batch in training_queue)
@@ -217,6 +223,11 @@ def available_untrained_workers():
 def available_trained_workers():
     repair_workers = sum(item["crew"][1] for item in factory_incidents if item["crew"])
     return max(0, educated - assigned_trained - repair_workers)
+
+# This part is to check free workers, excluding trainees, plant staff and repair crews.
+def enough_staff(untrained, trained):
+    return (available_untrained_workers() >= untrained
+            and available_trained_workers() >= trained)
 
 # This part is to protect factory staff, trainees and repair crews when idle workers leave.
 def lose_idle_worker():
@@ -377,7 +388,7 @@ def take_turn():
     global season
     global turn, trained_this_turn, training_message, money
     global low_environment_turns, game_over, failure_message
-    if game_over or event_notices or show_incidents:
+    if game_over or event_notices or show_incidents or pending_build:
         return
 
 
@@ -441,11 +452,11 @@ def take_turn():
         advance_factory_event_timer()
 
 #this builds the infrastructure (updated to account for the demand for both workers and money not just )
-def build_energy(source):
+def build_energy(source, staff=None):
     global money
     global fossil_plants, solar_plants, nuclear_plants
     global assigned_trained, assigned_untrained
-    global build_message
+    global build_message, pending_build
     staff_before = (assigned_untrained, assigned_trained)
     if game_over:
         return
@@ -463,38 +474,31 @@ def build_energy(source):
         money -= fossil_cost
         fossil_plants += 1
         build_message = "Fossil plant successfully built!"
-    elif source == "solar":
-        if money < solar_cost:
+    elif source in staff_options:
+        cost = solar_cost if source == "solar" else nuclear_cost
+        if money < cost:
             build_message = "Not enough money!"
             return
-        if available_untrained_workers() >= 2:
-            assigned_untrained += 2
-        elif available_trained_workers() >= 1:
-            assigned_trained += 1
-        else:
+        # This part is to ask the player before spending money or assigning workers.
+        if staff is None:
+            if any(enough_staff(u, t) for u, t in staff_options[source]):
+                pending_build = source
+            else:
+                build_message = "Not enough available workers!"
+            return
+        untrained, trained = staff
+        if staff not in staff_options[source] or not enough_staff(untrained, trained):
             build_message = "Not enough available workers!"
             return
-        money -= solar_cost
-        solar_plants += 1
-        build_message = "Solar plant successfully built!"
-    elif source == "nuclear":
-        if money < nuclear_cost:
-            build_message = "Not enough money!"
-            return
-        if available_trained_workers() >= 4:
-            assigned_trained += 4
-        elif (
-            available_trained_workers() >= 2
-            and available_untrained_workers() >= 4
-        ):
-            assigned_trained += 2
-            assigned_untrained += 4
+        assigned_untrained += untrained
+        assigned_trained += trained
+        money -= cost
+        if source == "solar":
+            solar_plants += 1
         else:
-            build_message = "Not enough workers for nuclear plant!"
-            return
-        money -= nuclear_cost
-        nuclear_plants += 1
-        build_message = "Nuclear plant successfully built!"
+            nuclear_plants += 1
+        pending_build = None
+        build_message = f"Built {source}: {untrained} untrained + {trained} trained workers."
     # This part is to remember staff so removal can return the exact workers.
     plant_staff[source].append((assigned_untrained - staff_before[0],
                                 assigned_trained - staff_before[1]))
@@ -582,7 +586,7 @@ def new_game():
     global money, workers, educated, environmental_score, turn
     global fossil_plants, solar_plants, nuclear_plants, assigned_untrained, assigned_trained
     global low_environment_turns, game_over, failure_message, trained_this_turn, show_rules
-    global training_message, build_message, message
+    global training_message, build_message, message, pending_build
     global event_turns_left, show_incidents, selected_incident, earthquake_until
     factory_incidents.clear()
     event_notices.clear()
@@ -598,6 +602,7 @@ def new_game():
     failure_message = message = training_message = ""
     build_message = "Click a Build button to construct a plant."
     training_queue.clear()
+    pending_build = None
     for staff in plant_staff.values():
         staff.clear()
     show_rules = True
@@ -790,6 +795,8 @@ def draw_game():
         draw_rules_tab()
     elif show_incidents:
         draw_incidents_tab()
+    elif pending_build:
+        draw_staff_popup()
     # Notices are drawn last, including factory losses on the same turn as Game Over.
     if event_notices:
         draw_event_notice()
@@ -811,6 +818,24 @@ def draw_game_over():
     draw_text("GAME OVER", 330, 280, rules_heading_font)
     draw_rules_text(failure_message, 330, 330, 540)
     draw_button(restart_button, "New game", GREEN)
+
+# This part is to draw the worker-choice popup using only Pygame.
+def draw_staff_popup():
+    overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+    overlay.fill((0, 0, 0, 110))
+    screen.blit(overlay, (0, 0))
+    draw_panel(320, 240, 640, 300, "Choose workers: " + pending_build.title())
+    cost = solar_cost if pending_build == "solar" else nuclear_cost
+    draw_text(f"Build cost: ${cost}. Choose one staffing option.", 350, 292, font)
+    draw_text(f"Available: {available_untrained_workers()} untrained / {available_trained_workers()} trained",
+              350, 321, font)
+    for (untrained, trained), rect in zip(staff_options[pending_build], staff_buttons):
+        allowed = enough_staff(untrained, trained)
+        text = f"{untrained} untrained + {trained} trained"
+        if not allowed:
+            text += " (not enough workers)"
+        draw_button(rect, text, GREEN if allowed else GRAY)
+    draw_button(staff_cancel_button, "Cancel / Esc", WHITE)
 
 # This part is to display each queued event in a normal Pygame popup.
 def draw_event_notice():
@@ -870,7 +895,7 @@ def draw_incidents_tab():
 
 # This part is to use Vic's original clicking structure.
 def handle_click(pos):
-    global show_rules, training_count, show_incidents, selected_incident
+    global show_rules, training_count, show_incidents, selected_incident, pending_build
     if event_notices:
         incident = event_notices[0][2]
         if incident in factory_incidents and not incident["crew"] and not game_over:
@@ -900,6 +925,16 @@ def handle_click(pos):
                 selected_incident = (selected_incident + 1) % len(factory_incidents)
             elif repair_button.collidepoint(pos):
                 start_factory_repair(factory_incidents[selected_incident])
+    # This part is to block other buttons until the player chooses or cancels.
+    elif pending_build:
+        if staff_cancel_button.collidepoint(pos):
+            pending_build = None
+        else:
+            for staff, rect in zip(staff_options[pending_build], staff_buttons):
+                if rect.collidepoint(pos) and enough_staff(*staff):
+                    build_energy(pending_build, staff)
+                    show_message(build_message)
+                    break
     elif incidents_button.collidepoint(pos):
         show_incidents = True
     elif rules_button.collidepoint(pos):
@@ -924,7 +959,8 @@ def handle_click(pos):
         for source, rect in build_buttons.items():
             if rect.collidepoint(pos):
                 build_energy(source)
-                show_message(build_message)
+                if not pending_build:
+                    show_message(build_message)
         for source, rect in remove_buttons.items():
             if rect.collidepoint(pos):
                 remove_energy(source)
@@ -943,6 +979,7 @@ if __name__ == "__main__":
                 else:
                     show_rules = False
                     show_incidents = False
+                    pending_build = None
             elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 handle_click(event.pos)
         draw_game()
